@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Yannam-Builds/asphalt-everywhere/releases/download/v1.6.1/Vehicle-Additionals-v1.6.1.zip"><img src="https://img.shields.io/badge/Download-v1.6.1-ff532a?style=for-the-badge" alt="Download Vehicle Additionals v1.6.1"></a>
+  <a href="https://github.com/Yannam-Builds/vehicle-additionals/releases/download/v1.6.1/Vehicle-Additionals-v1.6.1.zip"><img src="https://img.shields.io/badge/Download-v1.6.1-ff532a?style=for-the-badge" alt="Download Vehicle Additionals v1.6.1"></a>
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
 Tune how your car grips, brakes and reacts to a hit from one page in Kerosene. You can change the settings while driving.
 
 > [!NOTE]
-> This is still a work in progress. It’s a little rough around the edges, especially when different cars hit the same object. I’m still tuning it. If something feels off, [open an issue](https://github.com/Yannam-Builds/asphalt-everywhere/issues) with the car, your settings and what happened.
+> This is still a work in progress. It’s a little rough around the edges, especially when different cars hit the same object. I’m still tuning it. If something feels off, [open an issue](https://github.com/Yannam-Builds/vehicle-additionals/issues) with the car, your settings and what happened.
 
 ## Install
 
@@ -32,7 +32,7 @@ Close SHADDER. Download [Kerosene 0.10.1-alpha for LARP](https://github.com/ACDe
 
 ### 2. Add Vehicle Additionals
 
-With SHADDER closed, extract [VehicleAdditionals.asi from the release ZIP](https://github.com/Yannam-Builds/asphalt-everywhere/releases/download/v1.6.1/Vehicle-Additionals-v1.6.1.zip) beside `Kerosene.asi`. Move the old `GripAssist.asi` out of the mods folder if you have it.
+With SHADDER closed, extract [VehicleAdditionals.asi from the release ZIP](https://github.com/Yannam-Builds/vehicle-additionals/releases/download/v1.6.1/Vehicle-Additionals-v1.6.1.zip) beside `Kerosene.asi`. Move the old `GripAssist.asi` out of the mods folder if you have it.
 
 ```text
 SHADDER/
