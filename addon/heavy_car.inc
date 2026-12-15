@@ -1,5 +1,24 @@
 // Included inside the add-on namespace. All game calls run on the script thread.
-KeroItem heavyItem;
+KeroItem heavyItem, weightItem;
+bool customWeight;
+int massRatio = 25;
+void enableWeight(void*, int32_t value) { customWeight = value != 0; }
+void changeWeight(void*, int32_t value) { massRatio = std::clamp<int>(value,1,50); }
+float mass() { return customWeight ? float(massRatio) : 15.f; }
+
+bool traceAvailable() {
+    static const bool ok = nativeExists(0x5CE1AA79C886F927ull) && nativeExists(0xAEF704E212175383ull);
+    return ok;
+}
+bool traceContact(Entity ignore, Vector3 from, Vector3 to, Entity& other) {
+    if (!traceAvailable()) return false;
+    int h = SHAPETEST::START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE(from,to,-1,ignore,7);
+    alignas(16) uint64_t hit[2]{}, end[2]{}, normal[2]{}, ent[2]{};
+    if (!h || vh::invoke<uint32_t>(0xAEF704E212175383ull,h,hit,end,normal,ent,FALSE)!=2 ||
+        !(hit[0]&255)) return false;
+    other.a=ent[0]; other.b=ent[1];
+    return true;
+}
 int drama = 5;
 bool heavyEnabled;
 Vehicle protectedCar{};
@@ -8,7 +27,7 @@ Vector3 previousVelocity{};
 double protectionTimer;
 unsigned impacts;
 struct RecentHit {
-    Vehicle car{};
+    Entity car{};
     double seconds{};
 };
 RecentHit recent[24];
@@ -67,11 +86,11 @@ bool impactVelocity(Vector3 incoming, Vector3 normal, Vector3 prior, Vector3& cu
     const float approach = project(incoming);
     const float closing = approach - project(prior);
     if (!(approach > 1.f && closing > .8f && closing < 180.f)) return false;
-    // Effective mass ratio 15:1 and restitution 0.18. Subtract the impulse
+    // Default mass ratio 15:1 and restitution 0.18. Subtract the impulse
     // already delivered by the solver before adding any extra speed.
     // Level 5 preserves the original response. Higher levels exaggerate the impulse.
     const float multiplier = drama <= 5 ? .2f * drama : 1.f + .35f * (drama - 5);
-    const float target = project(prior) + multiplier * 1.18f * (15.f / 16.f) * closing;
+    const float target = project(prior) + multiplier * 1.18f * (mass() / (mass()+1.f)) * closing;
     const float extra = std::clamp(target - project(current), 0.f, 48.f + 8.f * std::max(0, drama - 5));
     if (!std::isfinite(extra) || !std::isfinite(current.z)) return false;
     current.x += normal.x * extra;
@@ -79,45 +98,67 @@ bool impactVelocity(Vector3 incoming, Vector3 normal, Vector3 prior, Vector3& cu
     return true;
 }
 
-struct TrafficSample { Vehicle car; Vector3 velocity; };
-TrafficSample samples[64]{};
+struct TrafficSample { Entity car; Vector3 velocity; };
+TrafficSample samples[68]{};
 size_t sampleCount;
 
 bool pushTraffic(Ped player, Vehicle car, Vector3 incoming) {
     Vehicle cars[64]{};
     const size_t count = traffic(player, cars);
-    TrafficSample next[64]{};
+    TrafficSample next[68]{};
     size_t seen = 0;
     const auto here = ENTITY::GET_ENTITY_COORDS(car, FALSE);
     bool hit = false;
-    for (size_t i = 0; i < count; ++i) {
-        const auto other = cars[i];
-        if (!other.valid() || other == car || !ENTITY::DOES_ENTITY_EXIST(other) ||
-            !ENTITY::IS_ENTITY_A_VEHICLE(other)) continue;
+    auto consider = [&](Entity other) {
+        if (!other.valid() || other == car || !ENTITY::DOES_ENTITY_EXIST(other)) return;
+        for (size_t j=0; j<seen; ++j) if (next[j].car==other) return;
+        if (!ENTITY::IS_ENTITY_A_VEHICLE(other)) {
+            if (!ENTITY::IS_ENTITY_AN_OBJECT(other) || !ENTITY::DOES_ENTITY_HAVE_PHYSICS(other)
+                || ENTITY::IS_ENTITY_STATIC(other) || ENTITY::IS_ENTITY_ATTACHED(other)) return;
+        }
+        if (nativeExists(0xA848BFF0F7C2B682ull) && ENTITY::_IS_ENTITY_FROZEN(other)) return;
         auto offset = ENTITY::GET_ENTITY_COORDS(other, FALSE);
         offset.x -= here.x;
         offset.y -= here.y;
-        if (std::hypot(offset.x,offset.y) > 18.f) continue;
+        if (std::hypot(offset.x,offset.y) > 18.f) return;
         auto velocity = vh::invoke<Vector3>(speedVector, other, FALSE);
         next[seen++] = {other, velocity};
-        if (!ENTITY::IS_ENTITY_TOUCHING_ENTITY(car, other) ||
-            !carClass(vh::invoke<int>(vehicleClass, other))) continue;
+        if (!ENTITY::IS_ENTITY_TOUCHING_ENTITY(car, other)) return;
         auto slot = std::find_if(std::begin(recent), std::end(recent),
             [&](const RecentHit& h) { return h.seconds > 0 && h.car == other; });
         if (slot != std::end(recent)) {
             slot->seconds = .25;
-            continue;
+            return;
         }
         auto prior = velocity;
         for (size_t j = 0; j < sampleCount; ++j)
             if (samples[j].car == other) prior = samples[j].velocity;
-        if (!impactVelocity(incoming, offset, prior, velocity)) continue;
+        if (!impactVelocity(incoming, offset, prior, velocity)) return;
         ENTITY::SET_ENTITY_VELOCITY(other, velocity);
         slot = std::min_element(std::begin(recent), std::end(recent),
             [](const RecentHit& a, const RecentHit& b) { return a.seconds < b.seconds; });
         *slot = {other, .25};
         ++impacts;
         hit = true;
+    };
+    for (size_t i=0; i<count; ++i) consider(cars[i]);
+    // The nearby list omits props. Only probe on a collision, including reverse.
+    const float speed = std::hypot(incoming.x,incoming.y);
+    static const bool probes = traceAvailable() && nativeExists(0x38B06F0020E78AE1ull)
+        && nativeExists(0x5C8A0210F5D85AB9ull) && nativeExists(0x4D5F4AE35AED4C0Eull)
+        && nativeExists(0x5F09479E79B97520ull) && nativeExists(0x40A63F48119529C5ull);
+    if (probes && speed>1.f && std::isfinite(speed) && ENTITY::HAS_ENTITY_COLLIDED_WITH_ANYTHING(car)) {
+        const float x=incoming.x/speed, y=incoming.y/speed;
+        for (int ray=0; ray<4; ++ray) {
+            const float lateral = ray==1 ? -.8f : ray==2 ? .8f : 0.f;
+            auto from=here;
+            if (ray==3) from.z+=.35f;
+            else { from.x+=lateral*y; from.y-=lateral*x; from.z-=.22f; }
+            auto to=from;
+            to.x+=x*5.f; to.y+=y*5.f;
+            Entity contact{};
+            if (traceContact(car,from,to,contact)) consider(contact);
+        }
     }
     std::copy_n(next, seen, samples);
     sampleCount = seen;
@@ -145,8 +186,15 @@ void heavyTick(Ped player, Vehicle car, double dt) {
     Vector3 now = vh::invoke<Vector3>(speedVector, car, FALSE);
     if (drama && dt > 0 && dt < .2 && !ENTITY::IS_ENTITY_IN_AIR(car) &&
         pushTraffic(player, car, previousVelocity)) {
-        now.x = previousVelocity.x;
-        now.y = previousVelocity.y;
+        if (customWeight) {
+            const float keep = mass()/(mass()+1.f);
+            now.x += (previousVelocity.x-now.x)*keep;
+            now.y += (previousVelocity.y-now.y)*keep;
+            if (now.z > previousVelocity.z) now.z += (previousVelocity.z-now.z)*keep;
+        } else {
+            now.x = previousVelocity.x;
+            now.y = previousVelocity.y;
+        }
 
         ENTITY::SET_ENTITY_VELOCITY(car, now);
     }

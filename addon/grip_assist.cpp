@@ -186,10 +186,9 @@ char detail[128];
 double reportIn;
 unsigned attempts, matched;
 #include "heavy_car.inc"
-#include "water_assist.inc"
 
 void tick(void*, double dt) {
-    if (!enabled && !heavyEnabled && !liveAsphalt && !brakeEnabled && !walkWater && !driveWater) return;
+    if (!enabled && !heavyEnabled && !liveAsphalt && !brakeEnabled) return;
     status = "Waiting for driver";
     const Ped player = PLAYER::PLAYER_PED_ID();
     if (!player.valid() || !ENTITY::DOES_ENTITY_EXIST(player)) {
@@ -201,18 +200,12 @@ void tick(void*, double dt) {
     const bool driving = car.valid() && ENTITY::DOES_ENTITY_EXIST(car) &&
         VEHICLE::GET_PED_IN_VEHICLE_SEAT(car, -1) == player &&
         carClass(vh::invoke<int>(vehicleClass, car));
-    const bool onWater = waterTick(player, car, driving, dt);
     if (!driving) {
         releaseCar();
         clearTerrain();
         return;
     }
     if (heavyEnabled) heavyTick(player, car, dt);
-    if (onWater) {
-        clearTerrain();
-        status = "Water assist active";
-        return;
-    }
     if (!enabled && !liveAsphalt && !brakeEnabled) {
         status = "Off";
         return;
@@ -291,10 +284,6 @@ void maxBoth(void*) {
 #include "archive_control.inc"
 
 void effectsOff(void*, const KeroEventV1*) {
-    setWater(&walkWater, 0);
-    setWater(&driveWater, 0);
-    if (walkWaterItem) api->item_set_toggle(api->context, walkWaterItem, 0);
-    if (driveWaterItem) api->item_set_toggle(api->context, driveWaterItem, 0);
     if (terrainSwitch) {
         changeTerrain(nullptr, 0);
         if (terrainSetting() == 0) api->item_set_toggle(api->context, terrainSwitch, 0);
@@ -303,6 +292,8 @@ void effectsOff(void*, const KeroEventV1*) {
     if (asphaltEverywhereItem) api->item_set_toggle(api->context, asphaltEverywhereItem, 0);
     setBrakes(nullptr, 0);
     if (brakeItem) api->item_set_toggle(api->context, brakeItem, 0);
+    enableWeight(nullptr,0);
+    if (weightItem) api->item_set_toggle(api->context,weightItem,0);
     setHeavy(nullptr, 0);
     if (heavyItem) api->item_set_toggle(api->context, heavyItem, 0);
     toggle(nullptr, 0);
@@ -323,7 +314,7 @@ KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_info(KeroseneAddonInfoV1* o
     out->flags = 0;
     std::snprintf(out->id, sizeof out->id, "local.vehicle-additionals");
     std::snprintf(out->name, sizeof out->name, "Vehicle Additionals");
-    std::snprintf(out->version, sizeof out->version, "1.5.0");
+    std::snprintf(out->version, sizeof out->version, "1.6.1");
     return KEROSENE_OK;
 }
 
@@ -346,10 +337,16 @@ KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_init(const KeroseneApiV1* h
     const auto menu = api->menu_create(ctx, "Vehicle Additionals");
     if (!menu) return KEROSENE_ERROR;
     heavyItem = api->add_toggle(ctx, menu, "Heavy Car",
-        "Protect your car, push cars along the road and carry speed through impacts.",
+        "Protect your car, push vehicles and loose props and carry speed through impacts.",
         0, setHeavy, nullptr);
     if (!heavyItem || !api->add_info(ctx, menu, "Heavy Car status",
-        "Counts vehicle impacts while driving.", heavyStatus, nullptr)) return KEROSENE_ERROR;
+        "Counts vehicle and prop impacts while driving.", heavyStatus, nullptr)) return KEROSENE_ERROR;
+    weightItem = api->add_toggle(ctx,menu,"Custom weight",
+        "Simulate extra inertia during Heavy Car impacts.",0,enableWeight,nullptr);
+    const auto ratioItem = api->add_int(ctx,menu,"Collision weight",
+        "Effective mass relative to the struck body. Higher keeps more speed and limits bounce.",
+        massRatio,1,50,1,"%dx",changeWeight,nullptr);
+    if (!weightItem || !ratioItem) return KEROSENE_ERROR;
     const auto dramaItem = api->add_int(ctx, menu, "Collision drama",
         "0 protection only, 5 original, 10 strongest horizontal push.",
         drama, 0, 10, 1, "%d/10", setLevel, &drama);
@@ -360,17 +357,9 @@ KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_init(const KeroseneApiV1* h
         brakeStrength, 0, 10, 1, "%d/10", setLevel, &brakeStrength);
     if (!dramaItem || !brakeItem || !strengthItem) return KEROSENE_ERROR;
     if (KEROSENE_API_HAS(api, item_set_saved) && api->item_set_saved) {
+        api->item_set_saved(ctx, ratioItem, 1);
         api->item_set_saved(ctx, dramaItem, 1);
         api->item_set_saved(ctx, strengthItem, 1);
-    }
-    if (canSample && nativeExists(0x5D9D3FC0230C96F5ull) &&
-        nativeExists(0xF9F5FD94F97BC258ull) && nativeExists(0x18AFB44582A4E077ull)) {
-        walkWaterItem = api->add_toggle(ctx, menu, "Walk on Water",
-            "Stay on the surface on foot. Use WASD or the left stick.", 0, setWater, &walkWater);
-        driveWaterItem = api->add_toggle(ctx, menu, "Drive on Water",
-            "Drive cars on the surface using normal throttle and steering controls.", 0, setWater, &driveWater);
-        if (!walkWaterItem || !driveWaterItem || !api->add_info(ctx, menu, "Water status",
-            "Shows when water support is active.", showWater, nullptr)) return KEROSENE_ERROR;
     }
     if (!addTerrainSetting(menu)) return KEROSENE_ERROR;
     if (canSample && nativeExists(0x080B82B65DBB2DCFull) && nativeExists(0xAD41E5E73182066Bull)) {

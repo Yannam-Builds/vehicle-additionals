@@ -15,7 +15,8 @@ Vector3 result;
 bool echoWrite;
 uint64_t myCar = 456;
 bool touching, armored, burstable = true, visibleDamage = true;
-int launches;
+int launches, propHits;
+bool collision, fixedProp;
 Vector3 simulatedVelocity{0, 25, 0, 0};
 void nativeInit(uint64_t id) { current = id; count = 0; }
 void nativePush64(uint64_t cell) { cells[count++] = cell; }
@@ -40,10 +41,21 @@ uint64_t* nativeCall() {
         *reinterpret_cast<uint64_t*>(cells[2]) = reinterpret_cast<uint64_t>(list);
         break;
     }
-    case 0xA03313B33C26950Bull: ret[0] = 1; break;
+    case 0x38B06F0020E78AE1ull: ret[0]=collision; break;
+    case 0x5CE1AA79C886F927ull: ret[0]=collision; break;
+    case 0xAEF704E212175383ull:
+        *reinterpret_cast<uint64_t*>(cells[1])=1;
+        *reinterpret_cast<uint64_t*>(cells[4])=888;
+        ret[0]=2; break;
+    case 0x5C8A0210F5D85AB9ull:
+    case 0x4D5F4AE35AED4C0Eull: ret[0]=cells[0]==888; break;
+    case 0x5F09479E79B97520ull: ret[0]=fixedProp; break;
+    case 0x40A63F48119529C5ull:
+    case 0xA848BFF0F7C2B682ull: break;
+    case 0xA03313B33C26950Bull: ret[0] = cells[0]!=888; break;
     case 0xB3C37BDC65DCFB59ull:
-        assert(cells[0] == myCar && cells[2] == 987);
-        ret[0] = touching;
+        assert(cells[0] == myCar && (cells[2] == 987 || cells[2]==888));
+        ret[0] = cells[2]==888 ? collision : touching;
         break;
     case 0x080B82B65DBB2DCFull:
         std::memcpy(&friction, cells+2, sizeof friction);
@@ -52,11 +64,11 @@ uint64_t* nativeCall() {
     case 0xAD41E5E73182066Bull:
         std::memcpy(&power,cells+2,sizeof power);
         break;
-    case vehicleClass: ret[0] = 7; break;
+    case vehicleClass: ret[0] = cells[0]==987 ? 8 : 7; break;
     case 0xD69AB11FF2A2EE6Aull: ret[0] = 1; break;
     case 0xB68DFF497791C813ull: ret[0] = airborne; break;
     case 0x6C660BB25792A0F9ull:
-        if (cells[0] == 987) { vector.y=4; std::memcpy(ret,&vector,16); }
+        if (cells[0] == 987 || cells[0]==888) { vector.y=4; std::memcpy(ret,&vector,16); }
         break;
     case groundQuery:
         assert(count==7 && cells[2]==1 && cells[3]==0);
@@ -65,9 +77,10 @@ uint64_t* nativeCall() {
         *reinterpret_cast<uint32_t*>(cells[6])=0;
         ret[0]=1; break;
     case roadQuery: ret[0] = onRoad; break;
-    case speedVector: vector = cells[0]==987 ? Vector3{2,0,-1,0} : heavyEnabled ? simulatedVelocity : echoWrite && writes ? result : Vector3{4, 25, -2, 0}; std::memcpy(ret, &vector, 16); break;
+    case speedVector: vector = cells[0]==888 ? Vector3{} : cells[0]==987 ? Vector3{2,0,-1,0} : heavyEnabled ? simulatedVelocity : echoWrite && writes ? result : Vector3{4, 25, -2, 0}; std::memcpy(ret, &vector, 16); break;
     case 0xA44F6468DBED263Full: vector = {0, 1, 0, 0}; std::memcpy(ret, &vector, 16); break;
     case 0x91692E90E3664484ull:
+        if (cells[0]==888) { ++propHits; break; }
         if (cells[0] == 987) {
             std::memcpy(&vector, cells + 2, 16);
             assert(vector.z == -1 && vector.y > 25 && vector.x == 2);
@@ -83,12 +96,6 @@ uint64_t* nativeCall() {
     return ret;
 }
 int main(int argc, char** argv) {
-    assert(waterContact(0.f, .7f, -3.f, true, .65f));
-    assert(waterContact(0.f, -1.f, -3.f, true, 1.f));
-    assert(!waterContact(0.f, .7f, .4f, true, .65f));
-    assert(!waterContact(0.f, 5.f, -3.f, true, .65f));
-    assert(!waterContact(0.f, -4.f, -6.f, true, .65f));
-    std::puts("PASS: water surface, shore, bridge and depth");
     KeroseneApiV1 host{};
     host.item_set_int = [](void*, KeroItem, int32_t) { return 0; };
     host.item_set_toggle = host.item_set_int;
@@ -224,6 +231,27 @@ int main(int argc, char** argv) {
     effectsOff(nullptr,nullptr);
     assert(!liveAsphalt && friction==1);
     std::puts("PASS: live friction on dirt, instant disable, car switch, road, exit, all off");
+    touching=false;
+    simulatedVelocity={0,25,0,0};
+    setHeavy(nullptr,1);
+    enableWeight(nullptr,1);
+    changeWeight(nullptr,100);
+    assert(mass()==50);
+    tick(nullptr,.03);
+    collision=true;
+    fixedProp=true;
+    tick(nullptr,.03);
+    assert(propHits==0);
+    fixedProp=false;
+    simulatedVelocity={0,0,7,0};
+    tick(nullptr,.03);
+    assert(propHits==1 && result.y>24 && result.y<25 && result.z<.2f);
+    tick(nullptr,.03);
+    assert(propHits==1);
+    collision=false;
+    effectsOff(nullptr,nullptr);
+    assert(!customWeight && mass()==15);
+    std::puts("PASS: non-car target, movable prop, static filter, weight and bounce");
     if (argc == 2) {
         modsPath = argv[1];
         fs::create_directories(modsPath / "rpf");

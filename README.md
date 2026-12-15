@@ -1,28 +1,74 @@
-# Vehicle Additionals for SHADDER
+<p align="center">
+  <img src=".github/assets/vehicle-additionals.svg" width="100%" alt="Vehicle Additionals for Kerosene and SHADDER">
+</p>
 
-An offline story-mode add-on for SHADDER v10 with the Xbox Series 1.0.2.1 build. The optional Asphalt Everywhere archive override is also available on its own.
+<p align="center">
+  <a href="https://github.com/Yannam-Builds/asphalt-everywhere/releases/download/v1.6.1/Vehicle-Additionals-v1.6.1.zip"><img src="https://img.shields.io/badge/Download-v1.6.1-ff532a?style=for-the-badge" alt="Download Vehicle Additionals v1.6.1"></a>
+</p>
 
-| Control | Effect |
+<p align="center">
+  <b>Windows x64 &nbsp; / &nbsp; SHADDER v10 &nbsp; / &nbsp; Offline story mode</b><br>
+  <a href="#install">Install</a> &nbsp; · &nbsp; <a href="#controls">Controls</a> &nbsp; · &nbsp; <a href="#troubleshooting">Troubleshooting</a>
+</p>
+
+Tune how your car grips, brakes and reacts to a hit from one page in Kerosene. You can change the settings while driving.
+
+> [!NOTE]
+> This is still a work in progress. It’s a little rough around the edges, especially when different cars hit the same object. I’m still tuning it. If something feels off, [open an issue](https://github.com/Yannam-Builds/asphalt-everywhere/issues) with the car, your settings and what happened.
+
+## Install
+
+You’ll need **SHADDER v10** with the Xbox Series 1.0.2.1 build. The add-on checks for game build `1794606036`.
+
+**Kerosene already working?** Skip to step 2. Keep your existing loader and settings.
+
+### 1. Set up Kerosene and ViceHook
+
+Close SHADDER. Download [Kerosene 0.10.1-alpha for LARP](https://github.com/ACDevkit/Kerosene/releases/download/v0.10.1-alpha/Kerosene-0.10.1-alpha-larp.zip). This package includes ViceHook 0.3.2 and the loader used in this setup.
+
+- Copy `bin\xinput1_4.dll` into `SHADDER\engine\`.
+- Copy the **contents** of the ZIP’s `mods` folder into `SHADDER\engine\mods\`. Keep the entire `Kerosene` folder together.
+- Back up any existing files with the same names before replacing them. Keep only one copy of each plugin active.
+
+### 2. Add Vehicle Additionals
+
+With SHADDER closed, extract [VehicleAdditionals.asi from the release ZIP](https://github.com/Yannam-Builds/asphalt-everywhere/releases/download/v1.6.1/Vehicle-Additionals-v1.6.1.zip) beside `Kerosene.asi`. Move the old `GripAssist.asi` out of the mods folder if you have it.
+
+```text
+SHADDER/
+└── engine/
+    ├── xinput1_4.dll
+    └── mods/
+        ├── Kerosene/
+        ├── Kerosene.asi
+        ├── ViceHook.dll
+        └── VehicleAdditionals.asi
+```
+
+### 3. Open the menu
+
+Launch SHADDER, load story mode and press <kbd>F7</kbd> → **Addons** → **Vehicle Additionals**. On a laptop, try <kbd>Fn</kbd> + <kbd>F7</kbd>. If Kerosene shows a different key at startup, use that key.
+
+## Controls
+
+| Setting | What it changes |
 | --- | --- |
-| Grip Assist | Separate asphalt and off-road slip correction sliders |
-| Heavy Car | Protects your current car and carries speed through impacts |
-| Collision Drama | Adjusts horizontal impact strength. 5 is the original response |
-| Brake Assist | Extra braking with LT or S while driving forward |
-| Walk on Water | Surface support on foot. Use WASD or the left stick |
-| Drive on Water | Surface support with throttle and steering |
-| Loose Terrain Boost | Live friction and power adjustments for your current car |
-| Asphalt Everywhere | Full terrain and tyre override. Changes apply at the next launch |
+| **Grip Assist** | Adjust the asphalt and off-road sliders independently to reduce sideways slip. |
+| **Heavy Car** | Protect your car and carry speed through collisions with vehicles and loose props. |
+| **Custom weight** | Turn on Heavy Car first. Set collision weight from 1× to 50× to simulate inertia during impacts. This leaves the car’s base mass unchanged. |
+| **Collision drama** | Control the horizontal push. Start at 5. Set it to 0 for protection only. |
+| **Brake Assist** | Hold <kbd>S</kbd> or the left trigger while moving forward for extra braking. |
+| **Loose terrain boost** | Increase friction and power on loose surfaces for the car you’re driving. |
 
-## Install the add-on
+## Troubleshooting
 
-1. Close SHADDER and make sure Kerosene and ViceHook are already installed and working.
-2. Download `Vehicle-Additionals-v1.5.0.zip` from [Releases](https://github.com/Yannam-Builds/asphalt-everywhere/releases).
-3. Extract `VehicleAdditionals.asi` into `SHADDER\engine\mods`. If upgrading from the old Grip Assist add-on, move `GripAssist.asi` out of that folder.
-4. Launch SHADDER and open **F5 ? Addons ? Vehicle Additionals**.
+- **F5 changes the camera.** Check `engine\mods\ViceHook.log` for the Kerosene line ending in “opens the menu”.
+- **Menu opens but the add-on is missing.** Check that add-ons are enabled and both ASI files sit directly inside `engine\mods`. Check the game build above.
+- **Uninstall.** Close SHADDER and remove only `VehicleAdditionals.asi`. If you installed the optional archive below, remove it separately.
 
-The water features passed simulated surface checks and are awaiting in-game verification. Remove `VehicleAdditionals.asi` with the game closed to uninstall the add-on.
+<details>
+<summary><b>Optional · Asphalt Everywhere archive</b> — requires a restart</summary>
 
-## Optional Asphalt Everywhere override
 
 The archive gives 127 terrain surfaces tarmac-like physics and applies road settings off-road across 28 car tyre profiles. It affects traffic as well and loads at game startup.
 
@@ -42,8 +88,14 @@ The add-on can schedule the archive on or off from its menu. Restart SHADDER aft
 py -3 .\asphalt_everywhere.py remove --shadder 'D:\SHADDER'
 ```
 
-## Build from source
+</details>
 
-Use Visual Studio Build Tools with the C++ x64 toolset and Windows SDK. Set `KEROSENE_SOURCE` to a Kerosene checkout containing `include/kerosene_addon.h` and `sdk/vicehook`, then run `addon\build_grip.cmd`. The output is `addon\build\VehicleAdditionals.asi`. The local SDK checkout used for v1.5.0 was at revision `ceb9154eab26385e9837bc8ff809ce5fcecc3049`.
+<details>
+<summary><b>Build from source</b></summary>
+
+
+Use Visual Studio Build Tools with the C++ x64 toolset and Windows SDK. Set `KEROSENE_SOURCE` to a Kerosene checkout containing `include/kerosene_addon.h` and `sdk/vicehook`, then run `addon\build_grip.cmd`. The output is `addon\build\VehicleAdditionals.asi`. The local SDK checkout used for v1.6.1 was at revision `ceb9154eab26385e9837bc8ff809ce5fcecc3049`.
 
 Archive support and loader by [ViceRPF](https://github.com/0x000NULL/vicerpf).
+
+</details>
