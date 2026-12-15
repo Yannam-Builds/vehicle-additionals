@@ -11,7 +11,7 @@
   <a href="#install">Install</a> &nbsp; · &nbsp; <a href="#controls">Controls</a> &nbsp; · &nbsp; <a href="#troubleshooting">Troubleshooting</a>
 </p>
 
-Tune how your car grips, brakes and reacts to a hit from one page in Kerosene. You can change the settings while driving.
+Tune how your car grips, brakes and reacts to a hit from one page in Kerosene. The driving assists apply live. The optional Asphalt Everywhere archive takes effect after a full restart of SHADDER.
 
 > [!NOTE]
 > This is still a work in progress. It’s a little rough around the edges, especially when different cars hit the same object. I’m still tuning it. If something feels off, [open an issue](https://github.com/Yannam-Builds/vehicle-additionals/issues) with the car, your settings and what happened.
@@ -58,7 +58,8 @@ Launch SHADDER, load story mode and press <kbd>F7</kbd> → **Addons** → **Veh
 | **Custom weight** | Turn on Heavy Car first. Set collision weight from 1× to 50× to simulate inertia during impacts. This leaves the car’s base mass unchanged. |
 | **Collision drama** | Control the horizontal push. Start at 5. Set it to 0 for protection only. |
 | **Brake Assist** | Hold <kbd>S</kbd> or the left trigger while moving forward for extra braking. |
-| **Loose terrain boost** | Increase friction and power on loose surfaces for the car you’re driving. |
+| **Loose terrain boost** | Increase friction and power on loose surfaces for the car you’re driving. Applies immediately. |
+| **Asphalt Everywhere (restart)** | Apply tarmac-like physics to terrain and tyres, including for traffic. Install the optional archive below to enable this switch. Fully quit and reopen SHADDER after switching it on or off. |
 
 ## Troubleshooting
 
@@ -82,7 +83,7 @@ py -3 .\asphalt_everywhere.py install --shadder 'D:\SHADDER' --game 'D:\GTA VI X
 
 The installer builds the archive from your local game files and installs it under `engine/mods/rpf`. It protects existing archive overrides and loader copies. ViceRPF reports a signature note for the repacked archive.
 
-The add-on can schedule the archive on or off from its menu. Restart SHADDER after changing the setting. To remove the archive and its loader, close SHADDER and run the command below.
+In Kerosene, open **Addons → Vehicle Additionals** and set **Asphalt Everywhere (restart)**. Check **Next launch** for the selected mode. Fully quit and relaunch SHADDER to apply the change. Reloading a save keeps the terrain and tyre tables already loaded in memory. To remove the archive and its loader, close SHADDER and run the command below.
 
 ```powershell
 py -3 .\asphalt_everywhere.py remove --shadder 'D:\SHADDER'

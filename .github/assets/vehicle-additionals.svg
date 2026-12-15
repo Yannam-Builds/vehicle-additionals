@@ -10,75 +10,19 @@
 <g transform="translate(40 0) skewX(-11)" font-family="Arial Black,Arial,sans-serif" font-weight="1000" font-size="100" letter-spacing="-5">
 <text x="26" y="143" textLength="405" lengthAdjust="spacingAndGlyphs" fill="#fff6e3">VEHICLE</text>
 <text x="40" y="243" textLength="640" lengthAdjust="spacingAndGlyphs" fill="#ff532a">ADDITIONALS</text></g>
-<g transform="translate(876 194)">
-<path transform="rotate(-120)" d="M0 -155V-129" stroke="#eee8db" stroke-width="5"/>
-<path transform="rotate(-116)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-112)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-108)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-104)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-100)" d="M0 -155V-137" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-96)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-92)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-88)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-84)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-80)" d="M0 -155V-129" stroke="#eee8db" stroke-width="5"/>
-<path transform="rotate(-76)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-72)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-68)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-64)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-60)" d="M0 -155V-137" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-56)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-52)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-48)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-44)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-40)" d="M0 -155V-129" stroke="#eee8db" stroke-width="5"/>
-<path transform="rotate(-36)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-32)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-28)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-24)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-20)" d="M0 -155V-137" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-16)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-12)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-8)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(-4)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(0)" d="M0 -155V-129" stroke="#eee8db" stroke-width="5"/>
-<path transform="rotate(4)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(8)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(12)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(16)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(20)" d="M0 -155V-137" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(24)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(28)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(32)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(36)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(40)" d="M0 -155V-129" stroke="#eee8db" stroke-width="5"/>
-<path transform="rotate(44)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(48)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(52)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(56)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(60)" d="M0 -155V-137" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(64)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(68)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(72)" d="M0 -155V-144" stroke="#eee8db" stroke-width="2"/>
-<path transform="rotate(76)" d="M0 -155V-144" stroke="#ff532a" stroke-width="2"/>
-<path transform="rotate(80)" d="M0 -155V-129" stroke="#ff532a" stroke-width="5"/>
-<path transform="rotate(84)" d="M0 -155V-144" stroke="#ff532a" stroke-width="2"/>
-<path transform="rotate(88)" d="M0 -155V-144" stroke="#ff532a" stroke-width="2"/>
-<path transform="rotate(92)" d="M0 -155V-144" stroke="#ff532a" stroke-width="2"/>
-<path transform="rotate(96)" d="M0 -155V-144" stroke="#ff532a" stroke-width="2"/>
-<path transform="rotate(100)" d="M0 -155V-137" stroke="#ff532a" stroke-width="2"/>
-<path transform="rotate(104)" d="M0 -155V-144" stroke="#ff532a" stroke-width="2"/>
-<path transform="rotate(108)" d="M0 -155V-144" stroke="#ff532a" stroke-width="2"/>
-<path transform="rotate(112)" d="M0 -155V-144" stroke="#ff532a" stroke-width="2"/>
-<path transform="rotate(116)" d="M0 -155V-144" stroke="#ff532a" stroke-width="2"/>
-<path transform="rotate(120)" d="M0 -155V-129" stroke="#ff532a" stroke-width="5"/>
-<text x="-91" y="59" text-anchor="middle" fill="#eee8db" font-family="monospace" font-size="21" font-weight="bold">0</text>
-<text x="-103" y="-11" text-anchor="middle" fill="#eee8db" font-family="monospace" font-size="21" font-weight="bold">1</text>
-<text x="-67" y="-73" text-anchor="middle" fill="#eee8db" font-family="monospace" font-size="21" font-weight="bold">2</text>
-<text x="0" y="-98" text-anchor="middle" fill="#eee8db" font-family="monospace" font-size="21" font-weight="bold">3</text>
-<text x="67" y="-73" text-anchor="middle" fill="#eee8db" font-family="monospace" font-size="21" font-weight="bold">4</text>
-<text x="103" y="-11" text-anchor="middle" fill="#ff532a" font-family="monospace" font-size="21" font-weight="bold">5</text>
-<text x="91" y="59" text-anchor="middle" fill="#ff532a" font-family="monospace" font-size="21" font-weight="bold">6</text>
-<path d="M-25 8L119 -62L-16 23Z" fill="#ff532a"/><circle r="16" fill="#141517" stroke="#fff6e3" stroke-width="4"/>
-<text y="54" text-anchor="middle" fill="#b9b8b2" font-family="monospace" font-size="14" letter-spacing="2">RPM × 1000</text>
+<g transform="translate(740 30)" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Octagonal workshop badge -->
+  <path d="M56 3H227L265 41V189L227 227H56L18 189V41Z" fill="#17181a" stroke="#424448" stroke-width="2"/>
+  <path d="M62 15H221L253 47V183L221 215H62L30 183V47Z" fill="none" stroke="#303236" stroke-width="1"/>
+  <!-- Open-end wrench behind the roofline -->
+  <path d="M148 95l45-45c-1-12 5-23 15-29l1 15 11 11 15-1c-6 10-17 16-29 15l-42 44z" fill="#ff532a"/>
+  <path d="M186 70l-17 17" stroke="#17181a" stroke-width="3"/>
+  <!-- Front of a car -->
+  <path d="M64 133l15-36c3-7 9-11 17-11h86c8 0 14 4 17 11l15 36 11 12v41H53v-41z" fill="#25272a" stroke="#fff6e3" stroke-width="4"/>
+  <path d="M85 120l7-21h96l8 21z" fill="#121315" stroke="#fff6e3" stroke-width="2.5"/>
+  <path d="M54 162h170" stroke="#757471" stroke-width="2"/>
+  <path d="M63 143h29l8 9H63zm152 0h-29l-8 9h37z" fill="#ff532a"/>
+  <path d="M111 148h56m-51 8h46m-65 18h84" stroke="#fff6e3" stroke-width="3"/>
+  <path d="M59 188v9h23v-9m114 0v9h23v-9" fill="#fff6e3" stroke="#fff6e3" stroke-width="3"/>
+  <path d="M45 209h41m106 0h41" stroke="#ff532a" stroke-width="2"/>
 </g></svg>
