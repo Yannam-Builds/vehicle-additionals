@@ -6,6 +6,12 @@
 
 uint64_t current, cells[16];
 int count, writes;
+int forceCalls;
+int driverHealth=200, reseats;
+bool harness, canRagdoll=true, thrown, seatEmpty, jumping;
+uint32_t clockMs;
+bool submerged, wheelsDown=true;
+float upright=1.f;
 uint32_t terrain;
 float power=1;
 float friction=1;
@@ -26,10 +32,33 @@ uint64_t* nativeCall() {
     std::memset(ret, 0, sizeof ret);
     Vector3 vector{};
     switch (current) {
+    case 0xE4B883B7859ACA96ull: harness=cells[2]==1; break;
+    case 0xA95AB1D54ED7C88Full: canRagdoll=cells[2]!=0; break;
+    case 0x158C3F087DC97878ull: ret[0]=driverHealth; break;
+    case 0x742054EA53D89812ull:
+        assert(cells[0]==123 && count==7);
+        driverHealth=int(cells[2]);
+        break;
+    case 0xA7E3A4AAB81B1688ull: ret[0]=thrown; break;
+    case 0xDFBB49C9BCC22001ull: ret[0]=jumping; break;
+    case 0x61E3F9C208A4F29Dull:
+        assert(seatEmpty && cells[0]==123 && cells[2]==myCar);
+        ++reseats;
+        driving=true;
+        seatEmpty=false;
+        break;
+    case 0x582C0998B0981713ull: ret[0]=clockMs; break;
+    case 0x53BB98DC221A3EDAull: ret[0]=submerged; break;
+    case 0xAE9F3C41A9C67419ull: std::memcpy(ret,&upright,sizeof upright); break;
+    case 0xACCB24C8CE258313ull:
+        std::memcpy(&vector,cells+3,16);
+        assert(vector.z<0 && vector.x==0 && vector.y==0);
+        ++forceCalls;
+        break;
     case 0x6471F11FF69D8A77ull: ret[0] = 123; break;
     case 0xD1F0E9882BD42914ull: ret[0] = 1; break;
     case 0xE5D157829F6B52FEull: ret[0] = myCar; break;
-    case 0x8F49AC9944BF22DDull: ret[0] = driving ? 123 : 789; break;
+    case 0x8F49AC9944BF22DDull: ret[0] = driving ? 123 : seatEmpty ? 0 : 789; break;
     case 0x0D0FFA028A20618Cull: ret[0] = !armored; break;
     case 0x04A118052839F2CCull: ret[0] = burstable; break;
     case 0x3BD903475A3C78C9ull: armored = cells[2] != 0; break;
@@ -51,6 +80,7 @@ uint64_t* nativeCall() {
     case 0x4D5F4AE35AED4C0Eull: ret[0]=cells[0]==888; break;
     case 0x5F09479E79B97520ull: ret[0]=fixedProp; break;
     case 0x40A63F48119529C5ull:
+    case 0x18AFB44582A4E077ull:
     case 0xA848BFF0F7C2B682ull: break;
     case 0xA03313B33C26950Bull: ret[0] = cells[0]!=888; break;
     case 0xB3C37BDC65DCFB59ull:
@@ -65,7 +95,7 @@ uint64_t* nativeCall() {
         std::memcpy(&power,cells+2,sizeof power);
         break;
     case vehicleClass: ret[0] = cells[0]==987 ? 8 : 7; break;
-    case 0xD69AB11FF2A2EE6Aull: ret[0] = 1; break;
+    case 0xD69AB11FF2A2EE6Aull: ret[0] = wheelsDown; break;
     case 0xB68DFF497791C813ull: ret[0] = airborne; break;
     case 0x6C660BB25792A0F9ull:
         if (cells[0] == 987 || cells[0]==888) { vector.y=4; std::memcpy(ret,&vector,16); }
@@ -252,6 +282,71 @@ int main(int argc, char** argv) {
     effectsOff(nullptr,nullptr);
     assert(!customWeight && mass()==15);
     std::puts("PASS: non-car target, movable prop, static filter, weight and bounce");
+    const Vector3 straight{0,25,0,0}, ahead{0,1,0,0};
+    const float cruise = downforceImpulse(straight,ahead,0,.03);
+    assert(cruise > 0 && downforceImpulse(straight,ahead,1,.03)>4*cruise);
+    assert(downforceImpulse({6,25,0,0},ahead,0,.03)>4*cruise);
+    assert(downforceImpulse(straight,ahead,1,.5)==0);
+    assert(downforceImpulse(straight,ahead,0,.06)==2*cruise);
+    setDownforce(nullptr,1);
+    auto step = [] { clockMs+=33; tick(nullptr,.033); };
+    step();
+    step();
+    assert(forceCalls==1);
+    tick(nullptr,.033);
+    wheelsDown=false;
+    step();
+    wheelsDown=true;
+    airborne=true;
+    step();
+    airborne=false;
+    submerged=true;
+    step();
+    submerged=false;
+    upright=.1f;
+    step();
+    upright=1;
+    step();
+    assert(forceCalls==1);
+    step();
+    assert(forceCalls==2);
+    effectsOff(nullptr,nullptr);
+    step();
+    assert(forceCalls==2 && !adaptiveDownforce);
+    std::puts("PASS: adaptive force, braking, slip, timer, pause, wheels, air, water, roll and shutdown");
+    myCar=456;
+    simulatedVelocity={0,25,0,0};
+    setHeavy(nullptr,1);
+    step();
+    assert(harness && !canRagdoll);
+    driverHealth=185;
+    step();
+    assert(driverHealth==185);
+    collision=true;
+    simulatedVelocity.y=0;
+    driverHealth=145;
+    step();
+    assert(driverHealth==185 && recoveredHits==1);
+    driving=false;
+    thrown=true;
+    seatEmpty=true;
+    step();
+    assert(reseats==1 && driving);
+    step();
+    driving=false;
+    seatEmpty=true;
+    jumping=true;
+    step();
+    assert(reseats==1 && !harness && canRagdoll);
+    driving=true;
+    jumping=false;
+    seatEmpty=false;
+    thrown=false;
+    collision=false;
+    step();
+    effectsOff(nullptr,nullptr);
+    assert(!harness && canRagdoll && !beltedDriver.valid());
+    std::puts("PASS: wall damage, unrelated health drop, ejection, voluntary exit and harness cleanup");
     if (argc == 2) {
         modsPath = argv[1];
         fs::create_directories(modsPath / "rpf");

@@ -182,16 +182,58 @@ bool brake(Vector3& v, Vector3 forward, float pressure, double dt) {
     return true;
 }
 
+// Inspired by Kerosene v0.12.1 Grip (ACDevkit, Gamen0ut).
+// Use the original slip before Grip Assist redirects velocity.
+KeroItem downforceItem;
+bool adaptiveDownforce;
+int downforceStrength = 5;
+Vehicle timedCar{};
+uint32_t lastGameTime;
+
+void setDownforce(void*, int32_t value) {
+    adaptiveDownforce = value != 0;
+    timedCar = {};
+}
+
+float downforceImpulse(Vector3 velocity, Vector3 forward, float pressure, double dt) {
+    if (!(dt > 0 && dt <= .15) || downforceStrength <= 0) return 0;
+    const float speed = std::hypot(velocity.x,velocity.y);
+    const float length = std::hypot(forward.x,forward.y);
+    if (!std::isfinite(speed) || speed < 2.f || !(length > .65f && length < 1.05f)) return 0;
+    const float lateral = std::abs(velocity.x*forward.y - velocity.y*forward.x) / length;
+    const float slip = std::min(1.f, lateral / (.18f * speed));
+    const float demand = std::max(slip, pressure);
+    const float ramp = std::min(1.f, speed / 24.f);
+    const float acceleration = 1.962f * downforceStrength * ramp * ramp * (.2f + .8f*demand);
+    return acceleration * float(std::min(dt,.1));
+}
+
+void applyDownforce(Vehicle car, Vector3 velocity, Vector3 forward, float pressure) {
+    const uint32_t now = uint32_t(MISC::GET_GAME_TIMER());
+    const uint32_t elapsed = now - lastGameTime;
+    lastGameTime = now;
+    if (timedCar != car) {
+        timedCar = car;
+        return;
+    }
+    const float impulse = downforceImpulse(velocity, forward, pressure, elapsed / 1000.0);
+    if (impulse > 0 && VEHICLE::IS_VEHICLE_ON_ALL_WHEELS(car)) {
+        const Vector3 localImpulse{0.f, 0.f, -impulse, 0.f};
+        ENTITY::APPLY_FORCE_TO_ENTITY_CENTER_OF_MASS(car, 1, localImpulse, FALSE, TRUE, TRUE, FALSE);
+    }
+}
+
 char detail[128];
 double reportIn;
 unsigned attempts, matched;
 #include "heavy_car.inc"
 
 void tick(void*, double dt) {
-    if (!enabled && !heavyEnabled && !liveAsphalt && !brakeEnabled) return;
+    if (!enabled && !heavyEnabled && !liveAsphalt && !brakeEnabled && !adaptiveDownforce) return;
     status = "Waiting for driver";
     const Ped player = PLAYER::PLAYER_PED_ID();
     if (!player.valid() || !ENTITY::DOES_ENTITY_EXIST(player)) {
+        timedCar = {};
         releaseCar();
         clearTerrain();
         return;
@@ -200,44 +242,68 @@ void tick(void*, double dt) {
     const bool driving = car.valid() && ENTITY::DOES_ENTITY_EXIST(car) &&
         VEHICLE::GET_PED_IN_VEHICLE_SEAT(car, -1) == player &&
         carClass(vh::invoke<int>(vehicleClass, car));
+    // Check an abrupt ejection before discarding the previous car's velocity.
+    if (!driving && heavyEnabled && beltedDriver == player && protectedCar.valid() &&
+        (!car.valid() || car == protectedCar) && ENTITY::DOES_ENTITY_EXIST(protectedCar)) {
+        const auto velocity = vh::invoke<Vector3>(speedVector,protectedCar,FALSE);
+        protectDriver(player,protectedCar,velocity,dt,false);
+        if (VEHICLE::GET_PED_IN_VEHICLE_SEAT(protectedCar,-1) == player) return;
+    }
+    if (!driving) timedCar = {};
     if (!driving) {
         releaseCar();
         clearTerrain();
         return;
     }
     if (heavyEnabled) heavyTick(player, car, dt);
-    if (!enabled && !liveAsphalt && !brakeEnabled) {
+    if (!enabled && !liveAsphalt && !brakeEnabled && !adaptiveDownforce) {
         status = "Off";
         return;
     }
     status = "Paused";
-    if (ENTITY::IS_ENTITY_IN_AIR(car)) {
+    static const bool checkWater = nativeExists(0x53BB98DC221A3EDAull) != FALSE;
+    static const bool checkTilt = nativeExists(0xAE9F3C41A9C67419ull) != FALSE;
+    static const bool checkFrozen = nativeExists(0xA848BFF0F7C2B682ull) != FALSE;
+    if (ENTITY::IS_ENTITY_IN_AIR(car) || (checkWater && ENTITY::IS_ENTITY_IN_WATER(car)) ||
+        (checkTilt && ENTITY::GET_ENTITY_UPRIGHT_VALUE(car) < .45f) ||
+        (checkFrozen && ENTITY::_IS_ENTITY_FROZEN(car))) {
+        timedCar = {};
         clearTerrain();
         return;
     }
 
-    const auto pos = ENTITY::GET_ENTITY_COORDS(car, FALSE);
-    const int actual = surface(pos,dt);
-    if (liveAsphalt) updateTerrain(car);
-    const float pressure = brakeEnabled ? brakeInput() : 0.f;
-    if (!enabled && !pressure) {
+    const float input = (brakeEnabled || adaptiveDownforce) ? brakeInput() : 0.f;
+    const float pressure = brakeEnabled ? input : 0.f;
+    Vector3 pos{};
+    int actual = 0;
+    if (enabled || liveAsphalt) {
+        pos = ENTITY::GET_ENTITY_COORDS(car, FALSE);
+        actual = surface(pos,dt);
+        if (liveAsphalt) updateTerrain(car);
+    }
+    if (!enabled && !pressure && !adaptiveDownforce) {
         status = "Off";
         return;
     }
     const int kind = mode ? mode : actual;
-    const bool road = kind ? kind == 1 : vh::invoke<bool>(roadQuery,pos);
+    const bool road = enabled && (kind ? kind == 1 : vh::invoke<bool>(roadQuery,pos));
     const int level = enabled ? (road ? asphalt : dirt) : 0;
-    status = mode ? modes[mode] : kind ? (road ? "Road material" : "Off-road material")
+    status = !enabled ? "Driving assists" : mode ? modes[mode] : kind ? (road ? "Road material" : "Off-road material")
                                       : (road ? "Road (map)" : "Off-road (map)");
     const char* label = status;
     status = detail;
-    if (!level && !pressure) {
+    if (!level && !pressure && !adaptiveDownforce) {
         std::snprintf(detail,sizeof detail,"%s | zero strength",label);
         return;
     }
     const Vector3 before = vh::invoke<Vector3>(speedVector, car, FALSE);
     Vector3 velocity = before;
     const auto forward = ENTITY::GET_ENTITY_FORWARD_VECTOR(car);
+    if (adaptiveDownforce) applyDownforce(car, before, forward, input);
+    if (!level && !pressure) {
+        status = "Grip Assist off";
+        return;
+    }
     reportIn -= dt;
     const bool corrected = correctSlide(velocity, forward, level, dt);
     const bool braking = brake(velocity, forward, pressure, dt);
@@ -290,6 +356,8 @@ void effectsOff(void*, const KeroEventV1*) {
     }
     setAsphaltEverywhere(nullptr, 0);
     if (asphaltEverywhereItem) api->item_set_toggle(api->context, asphaltEverywhereItem, 0);
+    setDownforce(nullptr,0);
+    if (downforceItem) api->item_set_toggle(api->context,downforceItem,0);
     setBrakes(nullptr, 0);
     if (brakeItem) api->item_set_toggle(api->context, brakeItem, 0);
     enableWeight(nullptr,0);
@@ -314,7 +382,7 @@ KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_info(KeroseneAddonInfoV1* o
     out->flags = 0;
     std::snprintf(out->id, sizeof out->id, "local.vehicle-additionals");
     std::snprintf(out->name, sizeof out->name, "Vehicle Additionals");
-    std::snprintf(out->version, sizeof out->version, "1.6.1");
+    std::snprintf(out->version, sizeof out->version, "0.1.0");
     return KEROSENE_OK;
 }
 
@@ -337,7 +405,7 @@ KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_init(const KeroseneApiV1* h
     const auto menu = api->menu_create(ctx, "Vehicle Additionals");
     if (!menu) return KEROSENE_ERROR;
     heavyItem = api->add_toggle(ctx, menu, "Heavy Car",
-        "Protect your car, push vehicles and loose props and carry speed through impacts.",
+        "Belt the driver, recover crash damage and push vehicles and loose props.",
         0, setHeavy, nullptr);
     if (!heavyItem || !api->add_info(ctx, menu, "Heavy Car status",
         "Counts vehicle and prop impacts while driving.", heavyStatus, nullptr)) return KEROSENE_ERROR;
@@ -350,6 +418,19 @@ KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_init(const KeroseneApiV1* h
     const auto dramaItem = api->add_int(ctx, menu, "Collision drama",
         "0 protection only, 5 original, 10 strongest horizontal push.",
         drama, 0, 10, 1, "%d/10", setLevel, &drama);
+    if (nativeExists(0xACCB24C8CE258313ull) && nativeExists(0x582C0998B0981713ull) &&
+        nativeExists(0xD69AB11FF2A2EE6Aull) && nativeExists(0x53BB98DC221A3EDAull) &&
+        nativeExists(0xAE9F3C41A9C67419ull)) {
+        downforceItem = api->add_toggle(ctx,menu,"Adaptive downforce",
+            "More pressure on the tyres during slides and braking. Set Kerosene Grip to 1x.",
+            0,setDownforce,nullptr);
+        const auto strength = api->add_int(ctx,menu,"Downforce strength",
+            "0 disables extra force. 10 adds up to 2g with all wheels grounded.",
+            downforceStrength,0,10,1,"%d/10",setLevel,&downforceStrength);
+        if (!downforceItem || !strength) return KEROSENE_ERROR;
+        if (KEROSENE_API_HAS(api,item_set_saved) && api->item_set_saved)
+            api->item_set_saved(ctx,strength,1);
+    }
     brakeItem = api->add_toggle(ctx, menu, "Brake Assist",
         "Hold LT or S while driving forward for extra braking.", 0, setBrakes, nullptr);
     const auto strengthItem = api->add_int(ctx, menu, "Brake strength",

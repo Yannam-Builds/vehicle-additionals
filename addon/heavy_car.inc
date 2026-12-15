@@ -32,7 +32,69 @@ struct RecentHit {
 };
 RecentHit recent[24];
 
+// Driver protection belongs to a single driver/car pair. Keep the health
+// baseline current outside impacts so ordinary damage is never banked.
+Ped beltedDriver{};
+int lastDriverHealth;
+double crashWindow;
+unsigned recoveredHits;
+
+void releaseDriver() {
+    if (beltedDriver.valid() && ENTITY::DOES_ENTITY_EXIST(beltedDriver)) {
+        if (nativeExists(0xE4B883B7859ACA96ull))
+            PED::SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE(beltedDriver, 0);
+        if (nativeExists(0xA95AB1D54ED7C88Full))
+            PED::SET_PED_CAN_RAGDOLL(beltedDriver, TRUE);
+    }
+    beltedDriver = {};
+    lastDriverHealth = 0;
+    crashWindow = 0;
+}
+
+void protectDriver(Ped player, Vehicle car, Vector3 velocity, double dt, bool seated) {
+    if (beltedDriver != player) {
+        releaseDriver();
+        if (!seated) return;
+        beltedDriver = player;
+    }
+    if (seated) {
+        if (nativeExists(0xE4B883B7859ACA96ull))
+            PED::SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE(player, 1);
+        if (nativeExists(0xA95AB1D54ED7C88Full))
+            PED::SET_PED_CAN_RAGDOLL(player, FALSE);
+    }
+    const float delta = std::hypot(velocity.x - previousVelocity.x,
+                                   velocity.y - previousVelocity.y);
+    const bool continuous = dt > 0 && dt < .25;
+    crashWindow = continuous ? std::max(0., crashWindow - dt) : 0.;
+    const bool contact = continuous && nativeExists(0x38B06F0020E78AE1ull) &&
+                         ENTITY::HAS_ENTITY_COLLIDED_WITH_ANYTHING(car);
+    if (contact && (delta > 2.f || std::hypot(previousVelocity.x,previousVelocity.y) > 6.f))
+        crashWindow = .14;
+
+    if (nativeExists(0x158C3F087DC97878ull) && nativeExists(0x742054EA53D89812ull)) {
+        int health = ENTITY::GET_ENTITY_HEALTH(player);
+        if (health > 0 && health < lastDriverHealth && crashWindow > 0 &&
+            !ENTITY::IS_ENTITY_DEAD(player)) {
+            ENTITY::SET_ENTITY_HEALTH(player,lastDriverHealth,Entity{},FALSE,FALSE);
+            health = lastDriverHealth;
+            ++recoveredHits;
+        }
+        lastDriverHealth = health;
+    }
+    if (seated || crashWindow <= 0 || !nativeExists(0xA7E3A4AAB81B1688ull) ||
+        !nativeExists(0x61E3F9C208A4F29Dull) || !PED::IS_PED_RAGDOLL(player) ||
+        ENTITY::IS_ENTITY_DEAD(player) || ENTITY::IS_ENTITY_DEAD(car) ||
+        VEHICLE::GET_PED_IN_VEHICLE_SEAT(car,-1).valid()) return;
+    if (nativeExists(0xDFBB49C9BCC22001ull) && PED::IS_PED_JUMPING_OUT_OF_VEHICLE(player)) return;
+    const auto driverPos = ENTITY::GET_ENTITY_COORDS(player,FALSE);
+    const auto carPos = ENTITY::GET_ENTITY_COORDS(car,FALSE);
+    if (std::hypot(driverPos.x-carPos.x,driverPos.y-carPos.y,driverPos.z-carPos.z) < 6.f)
+        PED::SET_PED_INTO_VEHICLE(player,car,-1);
+}
+
 void releaseCar() {
+    releaseDriver();
     if (protectedCar.valid() && ENTITY::DOES_ENTITY_EXIST(protectedCar)) {
         if (restoreDamage) {
             ENTITY::SET_ENTITY_INVINCIBLE(protectedCar, FALSE);
@@ -49,13 +111,13 @@ void releaseCar() {
 void setHeavy(void*, int32_t value) {
     heavyEnabled = value != 0;
     if (!heavyEnabled) releaseCar();
-    impacts = 0;
+    impacts = recoveredHits = 0;
 }
 
 void heavyStatus(void*, char* out, uint32_t size) {
     if (!heavyEnabled) std::snprintf(out, size, "Off");
     else if (!protectedCar.valid()) std::snprintf(out, size, "Waiting for driver");
-    else std::snprintf(out, size, "Protected | %u impacts", impacts);
+    else std::snprintf(out, size, "Belted | %u impacts | %u HP saves", impacts, recoveredHits);
 }
 
 // Kerosene's nearby vehicle list contains a five-word header and 16-byte handles.
@@ -184,6 +246,7 @@ void heavyTick(Ped player, Vehicle car, double dt) {
     }
     for (auto& hit : recent) hit.seconds -= dt;
     Vector3 now = vh::invoke<Vector3>(speedVector, car, FALSE);
+    protectDriver(player, car, now, dt, true);
     if (drama && dt > 0 && dt < .2 && !ENTITY::IS_ENTITY_IN_AIR(car) &&
         pushTraffic(player, car, previousVelocity)) {
         if (customWeight) {
