@@ -1,0 +1,7 @@
+__pycache__/
+*.rpf
+*.zip
+*.exe
+*.dll
+*.log
+build/
