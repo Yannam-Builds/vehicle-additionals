@@ -1,30 +1,49 @@
-# Asphalt Everywhere
+# Vehicle Additionals for SHADDER
 
-Makes dirt, gravel, mud, grass and sand drive more like asphalt in GTA VI story mode on SHADDER. It reuses the game's tarmac settings for 127 surfaces and applies each tyre's road settings off-road across 28 car tyre profiles.
+An offline story-mode add-on for SHADDER v10 with the Xbox Series 1.0.2.1 build. The optional Asphalt Everywhere archive override is also available on its own.
 
-Tested in SHADDER v10 with the Xbox Series 1.0.2.1 build. The override applies to traffic as well. Garage scores and terrain geometry are outside its scope.
+| Control | Effect |
+| --- | --- |
+| Grip Assist | Separate asphalt and off-road slip correction sliders |
+| Heavy Car | Protects your current car and carries speed through impacts |
+| Collision Drama | Adjusts horizontal impact strength. 5 is the original response |
+| Brake Assist | Extra braking with LT or S while driving forward |
+| Walk on Water | Surface support on foot. Use WASD or the left stick |
+| Drive on Water | Surface support with throttle and steering |
+| Loose Terrain Boost | Live friction and power adjustments for your current car |
+| Asphalt Everywhere | Full terrain and tyre override. Changes apply at the next launch |
 
-## Install on Windows
+## Install the add-on
+
+1. Close SHADDER and make sure Kerosene and ViceHook are already installed and working.
+2. Download `Vehicle-Additionals-v1.5.0.zip` from [Releases](https://github.com/Yannam-Builds/asphalt-everywhere/releases).
+3. Extract `VehicleAdditionals.asi` into `SHADDER\engine\mods`. If upgrading from the old Grip Assist add-on, move `GripAssist.asi` out of that folder.
+4. Launch SHADDER and open **F5 ? Addons ? Vehicle Additionals**.
+
+The water features passed simulated surface checks and are awaiting in-game verification. Remove `VehicleAdditionals.asi` with the game closed to uninstall the add-on.
+
+## Optional Asphalt Everywhere override
+
+The archive gives 127 terrain surfaces tarmac-like physics and applies road settings off-road across 28 car tyre profiles. It affects traffic as well and loads at game startup.
 
 1. Close the game.
-2. Install Python 3 and extract the [ViceRPF v0.3.4 Windows x64 release](https://github.com/0x000NULL/vicerpf/releases/tag/v0.3.4). Keep its loader DLL beside its executable.
-3. Download this repository and open PowerShell in the extracted folder.
-4. Replace the three paths below with yours and run the command.
+2. Install Python 3 and extract [ViceRPF v0.3.4 for Windows x64](https://github.com/0x000NULL/vicerpf/releases/tag/v0.3.4). Keep its loader DLL beside its executable.
+3. Open PowerShell in this repository. Replace the three example paths and run the command below.
 
 ```powershell
 py -3 .\asphalt_everywhere.py install --shadder 'D:\SHADDER' --game 'D:\GTA VI Xbox' --vicerpf 'D:\ViceRPF\vicerpf.exe'
 ```
 
-Launch SHADDER normally. The archive override loads automatically. If you have Grip Assist installed, leave it disabled to get the handling from this mod alone.
+The installer builds the archive from your local game files and installs it under `engine/mods/rpf`. It protects existing archive overrides and loader copies. ViceRPF reports a signature note for the repacked archive.
 
-The installer builds the archive locally from your game files and puts the override in `engine/mods/rpf`. It refuses to overwrite an existing `common.rpf` override or ViceRPF loader. ViceRPF reports a signature note for the generated archive, which is expected for repacked files.
-
-## Uninstall
-
-Close the game and run the command below with your SHADDER path. This removes the files created by the installer after checking their hashes.
+The add-on can schedule the archive on or off from its menu. Restart SHADDER after changing the setting. To remove the archive and its loader, close SHADDER and run the command below.
 
 ```powershell
 py -3 .\asphalt_everywhere.py remove --shadder 'D:\SHADDER'
 ```
+
+## Build from source
+
+Use Visual Studio Build Tools with the C++ x64 toolset and Windows SDK. Set `KEROSENE_SOURCE` to a Kerosene checkout containing `include/kerosene_addon.h` and `sdk/vicehook`, then run `addon\build_grip.cmd`. The output is `addon\build\VehicleAdditionals.asi`. The local SDK checkout used for v1.5.0 was at revision `ceb9154eab26385e9837bc8ff809ce5fcecc3049`.
 
 Archive support and loader by [ViceRPF](https://github.com/0x000NULL/vicerpf).

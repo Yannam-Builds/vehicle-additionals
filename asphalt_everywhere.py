@@ -25,6 +25,7 @@ FILTERS = {
 EXCEPTIONS = {"ROAD_OIL", "DEFORM_QUICKSAND", "DEFORM_TAR_PIT"}
 ARCHIVE = Path("rpf/common.rpf")
 LOADER = Path("vicerpf_mods.dll")
+DISABLED_LOADER = Path("vicerpf_mods.dll.disabled")
 RECEIPT = Path(".asphalt-everywhere.json")
 
 
@@ -114,7 +115,7 @@ def install(game, tool, mods):
     loader = tool.with_name(LOADER.name)
     if not loader.is_file() or not tool.is_file():
         raise ValueError("Select vicerpf.exe from the extracted Windows x64 release")
-    for relative in (ARCHIVE, LOADER, RECEIPT):
+    for relative in (ARCHIVE, LOADER, DISABLED_LOADER, RECEIPT):
         if (mods / relative).exists():
             raise ValueError(f"File already exists: {mods / relative}")
     with tempfile.TemporaryDirectory(prefix="asphalt-", dir=mods) as work:
@@ -147,13 +148,17 @@ def remove(mods):
     if other_archives:
         raise ValueError("Other archive overrides use the ViceRPF loader. Move them out first.")
     hashes = json.loads(receipt.read_text(encoding="utf-8"))
-    for relative in (ARCHIVE, LOADER):
-        if digest(mods / relative) != hashes.get(relative.as_posix()):
+    copies = [name for name in (LOADER, DISABLED_LOADER) if (mods / name).is_file()]
+    if len(copies) != 1:
+        raise ValueError("Expected one enabled or disabled ViceRPF loader")
+    installed_loader = copies[0]
+    for relative, original in ((ARCHIVE, ARCHIVE), (installed_loader, LOADER)):
+        if digest(mods / relative) != hashes.get(original.as_posix()):
             raise ValueError(f"Installed file changed: {mods / relative}")
     with tempfile.TemporaryDirectory(prefix="asphalt-remove-", dir=mods) as work:
         moved = []
         try:
-            for relative in (LOADER, ARCHIVE, RECEIPT):
+            for relative in (installed_loader, ARCHIVE, RECEIPT):
                 (mods / relative).rename(Path(work) / relative.name)
                 moved.append(relative)
         except OSError:
