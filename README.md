@@ -86,7 +86,7 @@ The archive gives 127 terrain surfaces tarmac-like physics and applies road sett
 3. Open PowerShell in this repository. Replace the three example paths and run the command below.
 
 ```powershell
-py -3 .\asphalt_everywhere.py install --shadder 'D:\SHADDER' --game 'D:\GTA VI Xbox' --vicerpf 'D:\ViceRPF\vicerpf.exe'
+py -3 .\asphalt_everywhere.py install --shadder 'D:\SHADDER' --game 'D:\VC Xbox' --vicerpf 'D:\ViceRPF\vicerpf.exe'
 ```
 
 The installer builds the archive from your local game files and installs it under `engine/mods/rpf`. It protects existing archive overrides and loader copies. ViceRPF reports a signature note for the repacked archive.
