@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/Yannam-Builds/vehicle-additionals/releases/download/v0.1.0/Vehicle-Additionals-v0.1.0.zip"><img src="https://img.shields.io/badge/Download-v0.1.0-ff532a?style=for-the-badge" alt="Download Vehicle Additionals v0.1.0"></a>
+  <a href="https://github.com/Yannam-Builds/vehicle-additionals/releases"><img src="https://img.shields.io/github/downloads/Yannam-Builds/vehicle-additionals/total?label=downloads&amp;color=ff532a&amp;style=for-the-badge" alt="Total release downloads"></a>
 </p>
 
 <p align="center">
